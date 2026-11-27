@@ -1,0 +1,16 @@
+[Unit]
+Description=nav container
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStartPre=/opt/nav/scripts/container.sh start
+ExecStart=/opt/nav/scripts/container.sh wait
+ExecStop=/opt/nav/scripts/container.sh stop
+Restart=always
+RestartSec=5
+TimeoutStartSec=0
+
+[Install]
+WantedBy=multi-user.target

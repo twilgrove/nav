@@ -1,0 +1,87 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      dev_image: ${{ steps.meta.outputs.dev_image }}
+      runtime_image: ${{ steps.meta.outputs.runtime_image }}
+      version: ${{ steps.meta.outputs.version }}
+      release: ${{ steps.meta.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: meta
+        run: |
+          rev=$(cat packaging/nav_docker_rev)
+          echo "dev_image=ghcr.io/twilgrove/nav_docker:humble-dev-${rev}" >> "$GITHUB_OUTPUT"
+          echo "runtime_image=ghcr.io/twilgrove/nav_docker:humble-runtime-${rev}" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            base=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo v0.0.0)
+            stamp=$(git log -1 --format=%cd --date=format:%Y%m%d%H%M)
+            echo "version=${base#v}+git${stamp}.${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: meta
+    runs-on: ubuntu-22.04-arm
+    container: ${{ needs.meta.outputs.dev_image }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Build
+        shell: bash
+        run: |
+          . /opt/ros/humble/setup.bash
+          colcon build --merge-install --install-base /opt/nav/install \
+            --event-handlers console_direct- \
+            --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+
+      - name: Package dev
+        run: packaging/build_deb.sh nav-dev nav "${{ needs.meta.outputs.dev_image }}" "${{ needs.meta.outputs.version }}" arm64 dist src
+
+      - name: Package runtime
+        if: needs.meta.outputs.release == 'true'
+        run: packaging/build_deb.sh nav nav-dev "${{ needs.meta.outputs.runtime_image }}" "${{ needs.meta.outputs.version }}" arm64 dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: debs
+          path: dist/*.deb
+
+  release:
+    needs: [meta, build]
+    if: needs.meta.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: debs
+          path: dist
+
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.deb --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

@@ -1,0 +1,6 @@
+build:
+  base-paths: [/opt/nav/src]
+  build-base: /opt/nav/build
+  install-base: /opt/nav/install
+  merge-install: true
+  cmake-args: [-DCMAKE_BUILD_TYPE=Release, -DBUILD_TESTING=OFF]

@@ -1,0 +1,16 @@
+[Unit]
+Description=nav launch
+Requires=nav-container.service
+After=nav-container.service
+PartOf=nav-container.service
+
+[Service]
+ExecStart=/opt/nav/scripts/launch.sh start
+ExecStop=/opt/nav/scripts/launch.sh stop
+Restart=always
+RestartSec=5
+SuccessExitStatus=130 137 143
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

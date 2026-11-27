@@ -1,0 +1,12 @@
+[submodule "src/localization/rko_lio"]
+	path = src/localization/rko_lio
+	url = https://github.com/twilgrove/rko_lio.git
+	branch = main
+[submodule "src/navigation/teb_local_planner"]
+	path = src/navigation/teb_local_planner
+	url = https://github.com/twilgrove/teb_local_planner.git
+	branch = humble
+[submodule "src/navigation/costmap_converter"]
+	path = src/navigation/costmap_converter
+	url = https://github.com/twilgrove/costmap_converter.git
+	branch = humble

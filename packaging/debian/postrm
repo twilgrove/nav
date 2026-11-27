@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+case "$1" in
+  remove)
+    systemctl daemon-reload || true
+    ;;
+  purge)
+    if ! dpkg-query -W -f='${Status}\n' nav nav-dev 2>/dev/null | grep -q 'ok installed'; then
+      rm -rf /opt/nav
+    fi
+    systemctl daemon-reload || true
+    ;;
+esac
