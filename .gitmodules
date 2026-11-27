@@ -10,3 +10,7 @@
 	path = src/navigation/costmap_converter
 	url = https://github.com/twilgrove/costmap_converter.git
 	branch = humble
+[submodule "src/drivers/livox_ros_driver2"]
+	path = src/drivers/livox_ros_driver2
+	url = https://github.com/twilgrove/livox_ros_driver2.git
+	branch = master
