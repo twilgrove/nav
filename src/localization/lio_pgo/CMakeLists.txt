@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.8)
+project(lio_pgo)
+
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(ament_cmake REQUIRED)
+find_package(rclcpp REQUIRED)
+find_package(rclcpp_components REQUIRED)
+find_package(nav_msgs REQUIRED)
+find_package(sensor_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
+find_package(tf2_ros REQUIRED)
+find_package(tf2_eigen REQUIRED)
+find_package(Eigen3 REQUIRED)
+find_package(small_gicp REQUIRED)
+
+find_path(G2O_INCLUDE_DIR g2o/core/base_vertex.h REQUIRED)
+foreach(lib g2o_core g2o_stuff g2o_types_slam3d g2o_solver_eigen)
+  find_library(${lib}_LIB ${lib} REQUIRED)
+  list(APPEND G2O_LIBS ${${lib}_LIB})
+endforeach()
+
+add_library(lio_pgo SHARED src/pgo_node.cpp)
+target_include_directories(lio_pgo PRIVATE ${G2O_INCLUDE_DIR})
+target_link_libraries(lio_pgo small_gicp::small_gicp Eigen3::Eigen ${G2O_LIBS})
+ament_target_dependencies(lio_pgo rclcpp rclcpp_components nav_msgs sensor_msgs geometry_msgs tf2_ros tf2_eigen)
+rclcpp_components_register_node(lio_pgo PLUGIN "lio_pgo::PgoNode" EXECUTABLE pgo_node)
+
+install(TARGETS lio_pgo LIBRARY DESTINATION lib ARCHIVE DESTINATION lib RUNTIME DESTINATION bin)
+
+ament_package()

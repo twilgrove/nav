@@ -14,3 +14,6 @@
 	path = src/drivers/livox_ros_driver2
 	url = https://github.com/twilgrove/livox_ros_driver2.git
 	branch = master
+[submodule "src/localization/small_gicp"]
+	path = src/localization/small_gicp
+	url = https://github.com/koide3/small_gicp.git

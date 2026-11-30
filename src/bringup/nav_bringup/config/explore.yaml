@@ -1,0 +1,57 @@
+lio_pgo:
+  ros__parameters:
+    # --- 坐标系 -----------------------------------------------
+    map_frame: map                          # 全局坐标系，发布 map->odom
+    odom_topic: rko_lio/odom                # 里程计话题
+    scan_topic: rko_lio/deskewed_scan       # 去畸变点云话题（base 系）
+
+    # --- 关键帧 -----------------------------------------------
+    keyframe_translation: 1.0               # 平移超过此值 (m) 存一帧
+    keyframe_rotation: 0.1745               # 转角超过此值 (rad) 存一帧
+    keyframe_voxel_size: 0.1                # 关键帧点云降采样 (m)
+    keyframe_accumulate: 10                 # 关键帧合并最近几帧点云（MID-360 单帧太稀）
+
+    # --- 位姿图噪声 -------------------------------------------
+    odom_sigma_t: 0.01                      # 里程计边平移噪声基数 (m)
+    odom_sigma_t_per_m: 0.01                # 每走 1 m 平移噪声增量 (m)
+    odom_sigma_r: 0.002                     # 里程计边转角噪声基数 (rad)
+    odom_sigma_r_per_m: 0.001               # 每走 1 m 转角噪声增量 (rad)
+    gravity_sigma: 0.01                     # 横滚/俯仰约束噪声 (rad)
+    optimize_iterations: 20                 # 每次回环后的优化迭代数
+
+    # --- 近距离回环 -------------------------------------------
+    loop_search_radius: 5.0                 # 候选帧离当前帧的距离上限 (m)
+    loop_min_path: 15.0                     # 候选帧与当前帧间隔的最短路程 (m)
+    loop_min_interval: 3                    # 两次回环之间至少隔几个关键帧
+    loop_submap_half: 5                     # 候选子图取候选帧前后各几帧
+    loop_max_correspondence: 1.0            # GICP 粗配对距离 (m)
+    loop_inlier_distance: 0.2               # 判内点距离 (m)
+    loop_min_overlap: 0.5                   # 内点比例下限
+    loop_max_correction_t: 0.5              # 回环修正量上限 (m)，超了当误匹配
+    loop_max_correction_r: 0.0873           # 回环修正转角上限 (rad)
+    loop_sigma_t: 0.02                      # 回环边平移噪声 (m)
+    loop_sigma_r: 0.01                      # 回环边转角噪声 (rad)
+    loop_robust_delta: 2.0                  # Cauchy 鲁棒核参数
+
+    # --- 修正平滑 ---------------------------------------------
+    correction_speed_t: 0.05                # map->odom 修正放出速度上限 (m/s)
+    correction_speed_r: 0.01                # 修正转角放出速度上限 (rad/s)
+
+    num_threads: 2                          # 回环配准线程数
+    trajectory_file: ""                     # 非空时把 map 系位姿逐帧写成 TUM（调试用）
+
+voxel_mapper:
+  ros__parameters:
+    map_frame: map                          # 地图坐标系
+    scan_topic: rko_lio/deskewed_scan       # 输入点云
+    voxel_size: 0.05                        # 体素边长 (m)，每格存点的均值
+    min_range: 0.3                          # 近于此距离的点丢弃 (m)
+    max_range: 30.0                         # 远于此距离的点丢弃 (m)
+    tf_timeout: 0.2                         # 等 TF 的最长时间 (s)
+    publish_period: 2.0                     # 发布整张地图的周期 (s)
+    maps_dir: /opt/nav/maps                 # 地图保存根目录
+    map_name: ""                            # 地图名；空 = 启动时间
+    save_on_exit: true                      # 退出时自动保存
+    grid_resolution: 0.05                   # 2D 地图分辨率 (m)
+    grid_min_z: -0.2                        # 2D 障碍高度下限 (m，相对雷达)
+    grid_max_z: 2.0                         # 2D 障碍高度上限 (m，相对雷达)

@@ -26,7 +26,25 @@ sudo apt install ./nav-dev_<版本>_arm64.deb
 ├── config/    nav.env（自己的配置，升级保留）、nav.env.default、image.env
 ├── scripts/   服务脚本
 ├── systemd/   服务文件
+├── maps/      <地图名>/points.pcd（3D 全高度）、map2d.pgm + map2d.yaml（2D，按高度截取，黑白，map_server 格式）
 └── log/       launch 日志：<日期>/<时间>/<节点>.log
+```
+
+## 探索模式
+
+`bringup.launch.py` 启动：MID-360S 驱动 → rko_lio（里程计，odom→livox_frame）→ lio_pgo（关键帧位姿图 + 近距离回环，只维护 map→odom）→ voxel_mapper（增量 3D 地图）→ nav2（全局/局部代价地图直接吃雷达点云，TEB 跟踪）。
+
+| launch 参数 | 默认 | 作用 |
+|---|---|---|
+| `driver` | `true` | 启动雷达驱动（IP 在 `nav_bringup/config/MID360s_config.json`） |
+| `pgo` | `true` | 位姿图回环；`false` 时 map 与 odom 重合 |
+| `nav` | `true` | 启动 nav2 |
+| `use_sim_time` | `false` | 回放 bag 时设 `true` |
+
+参数：`nav_bringup/config/explore.yaml`（lio_pgo、voxel_mapper）、`nav_bringup/config/nav2.yaml`（nav2）、`rko_lio/config/rko_lio_mid360s.yaml`（rko_lio）。地图退出时自动保存，也可以手动：
+
+```bash
+ros2 service call /voxel_mapper/save std_srvs/srv/Trigger
 ```
 
 ## 配置
@@ -57,8 +75,8 @@ colcon build                            # 容器内手动编译（nav-dev），�
 ## 卸载
 
 ```bash
-sudo apt purge nav-dev nav                                        # 删除服务、容器和整个 /opt/nav
+sudo apt purge nav-dev nav                                        # 删除服务、容器和整个 /opt/nav（含地图）
 docker images -q ghcr.io/twilgrove/nav_docker | xargs -r docker rmi  # 删除镜像
 ```
 
-只 `remove` 不 `purge` 会保留 `/opt/nav` 下的日志和配置。
+只 `remove` 不 `purge` 会保留 `/opt/nav` 下的日志、配置和地图。
